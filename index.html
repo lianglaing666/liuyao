@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2ecdd">
+  <meta name="description" content="个人六爻排盘工具，支持逐爻摇卦和一键六爻。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="六爻排盘">
+  <title>六爻排盘</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-512.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" type="button" data-view="cast" aria-label="返回起卦">
+        <span class="seal" aria-hidden="true">爻</span>
+        <span class="brand-copy">
+          <b>六爻排盘</b>
+          <small>LIU YAO CHART</small>
+        </span>
+      </button>
+      <nav class="nav" aria-label="主菜单">
+        <button class="nav-item is-active" type="button" data-view="cast">起卦</button>
+        <button class="nav-item" type="button" data-view="chart" id="navChart" disabled>卦盘</button>
+        <button class="nav-item" type="button" data-view="history">卦例</button>
+        <button class="nav-item" type="button" data-view="settings">设置</button>
+      </nav>
+      <div class="top-time" id="topTime" aria-label="当前时间"></div>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="view is-active" id="view-cast" aria-labelledby="castTitle">
+      <header class="page-heading">
+        <div>
+          <p class="eyebrow">本次占问 · 静心起卦</p>
+          <h1 id="castTitle">六爻起卦</h1>
+        </div>
+        <p class="heading-note">铜钱三枚，逐爻自下而上。排盘结果仅含卦象，不自动断卦。</p>
+      </header>
+
+      <div class="cast-layout">
+        <aside class="card setup-card">
+          <div class="card-title">
+            <h2>起卦设置</h2>
+            <span>SETUP</span>
+          </div>
+
+          <label class="field">
+            <span class="field-label">所占之事</span>
+            <textarea id="questionInput" rows="3" maxlength="200" placeholder="例如：下个月是否适合换工作？"></textarea>
+            <span class="field-hint">问题越具体，发给 AI 后越容易获得有针对性的分析。</span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">起卦时间</span>
+            <span class="date-control">
+              <input id="dateInput" type="datetime-local">
+              <button id="nowButton" class="text-button" type="button">现在</button>
+            </span>
+            <span class="field-hint" id="timezoneHint"></span>
+          </label>
+
+          <div class="field">
+            <span class="field-label">摇卦模式</span>
+            <div class="segmented" id="modeSwitch" role="group" aria-label="摇卦模式">
+              <button class="is-active" type="button" data-mode="single">逐爻起卦</button>
+              <button type="button" data-mode="instant">一键六爻</button>
+            </div>
+            <span class="field-hint" id="modeHint">每点一次生成一爻，共点六次。</span>
+          </div>
+
+          <div class="rule-strip">
+            <span>铜钱规则</span>
+            <b id="coinRuleLabel">背 3 · 字 2</b>
+          </div>
+        </aside>
+
+        <section class="card cast-card" aria-labelledby="castStageTitle">
+          <div class="cast-head">
+            <div>
+              <p class="eyebrow">CASTING</p>
+              <h2 id="castStageTitle">摇卦</h2>
+            </div>
+            <div class="cast-progress">
+              <span id="progressText">0 / 6</span>
+              <div class="progress-track"><i id="progressBar"></i></div>
+            </div>
+          </div>
+
+          <div class="cast-line-list" id="castLineList" aria-live="polite"></div>
+
+          <div class="coin-area">
+            <div class="coin-tray" id="coinTray" aria-live="polite">
+              <span class="coin-placeholder">等待第一爻</span>
+            </div>
+            <p class="coin-result" id="coinResult">点击下方按钮，三枚铜钱同时摇出。</p>
+          </div>
+
+          <div class="cast-actions">
+            <button class="primary-button" id="castButton" type="button">
+              <span id="castButtonText">摇第一爻</span>
+              <span aria-hidden="true">↓</span>
+            </button>
+            <button class="secondary-button" id="resetCastButton" type="button">重新开始</button>
+          </div>
+        </section>
+
+        <aside class="card guide-card">
+          <div class="card-title">
+            <h2>起卦说明</h2>
+            <span>NOTE</span>
+          </div>
+          <ol class="guide-list">
+            <li><b>自下而上</b><span>初爻在最下方，依次生成至上爻。</span></li>
+            <li><b>六爻独立</b><span>每一爻都独立掷三枚铜钱。</span></li>
+            <li><b>动爻转换</b><span>老阴为 6，老阳为 9，自动转换为变卦。</span></li>
+            <li><b>本地保存</b><span>排盘完成后只保存在当前设备。</span></li>
+          </ol>
+          <div class="example-link">
+            <span>想先看看排盘结果？</span>
+            <button type="button" id="openExampleButton" class="text-button">查看示例</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="view-chart" aria-labelledby="chartTitle" hidden>
+      <header class="chart-heading">
+        <div>
+          <p class="eyebrow">排盘结果 · 仅供解卦参考</p>
+          <h1 id="chartTitle">卦盘</h1>
+        </div>
+        <div class="chart-heading-actions">
+          <button class="outline-button" type="button" id="copyTopButton">复制给 AI</button>
+          <button class="outline-button" type="button" data-view="cast">重新起卦</button>
+        </div>
+      </header>
+
+      <div class="chart-layout">
+        <aside class="card chart-info-card" id="chartInfo"></aside>
+
+        <article class="card result-card">
+          <div class="oracle-head" id="oracleHead"></div>
+          <div class="chart-table-wrap">
+            <table class="chart-table">
+              <thead>
+                <tr>
+                  <th>六神</th>
+                  <th>六亲 / 纳甲</th>
+                  <th>世应</th>
+                  <th>本卦</th>
+                  <th>变卦</th>
+                </tr>
+              </thead>
+              <tbody id="chartBody"></tbody>
+            </table>
+          </div>
+          <div class="chart-legend">
+            <span><i class="legend-moving"></i>动爻</span>
+            <span><i class="legend-empty"></i>旬空</span>
+            <span><i class="legend-break"></i>月破</span>
+            <span>状态标记均为基础排盘信息</span>
+          </div>
+        </article>
+
+        <aside class="chart-actions">
+          <button class="action-card primary-action" id="copyButton" type="button">
+            <span class="action-kicker">READY FOR AI</span>
+            <strong>复制完整卦盘</strong>
+            <small>按固定格式复制四柱、六爻和动变信息</small>
+            <span class="action-arrow" aria-hidden="true">↗</span>
+          </button>
+          <button class="action-card" id="exportButton" type="button">
+            <span class="action-kicker">IMAGE</span>
+            <strong>导出卦盘图片</strong>
+            <small>生成一张适合保存或发送的 PNG</small>
+          </button>
+          <button class="action-card" type="button" data-view="cast">
+            <span class="action-kicker">NEW CAST</span>
+            <strong>再起一卦</strong>
+            <small>当前卦例已保存在本地</small>
+          </button>
+          <div class="saved-note" id="savedNote">已保存到本地</div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="view-history" aria-labelledby="historyTitle" hidden>
+      <header class="page-heading">
+        <div>
+          <p class="eyebrow">本机记录 · 不上传云端</p>
+          <h1 id="historyTitle">历史卦例</h1>
+        </div>
+        <button class="primary-small" id="newCastButton" type="button">起一卦</button>
+      </header>
+      <div class="history-toolbar">
+        <label class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input id="historySearch" type="search" placeholder="搜索问题或卦名">
+        </label>
+        <span id="historyCount" class="history-count"></span>
+      </div>
+      <div class="history-list" id="historyList"></div>
+      <div class="empty-state" id="historyEmpty" hidden>
+        <div class="empty-seal">爻</div>
+        <h2>还没有卦例</h2>
+        <p>完成一次起卦后，会自动保存在当前设备。</p>
+        <button class="primary-small" type="button" data-view="cast">开始起卦</button>
+      </div>
+    </section>
+
+    <section class="view" id="view-settings" aria-labelledby="settingsTitle" hidden>
+      <header class="page-heading">
+        <div>
+          <p class="eyebrow">本机设置 · 自动保存</p>
+          <h1 id="settingsTitle">设置</h1>
+        </div>
+      </header>
+
+      <div class="settings-grid">
+        <section class="card settings-card">
+          <div class="card-title">
+            <h2>铜钱换算</h2>
+            <span>COIN</span>
+          </div>
+          <label class="radio-row">
+            <input type="radio" name="coinRule" value="back3" checked>
+            <span><b>背 3 · 字 2</b><small>传统默认。三背为老阳 9，三字为老阴 6。</small></span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="coinRule" value="char3">
+            <span><b>字 3 · 背 2</b><small>用于匹配你习惯的另一种铜钱计值方式。</small></span>
+          </label>
+        </section>
+
+        <section class="card settings-card">
+          <div class="card-title">
+            <h2>日期规则</h2>
+            <span>DATE</span>
+          </div>
+          <label class="radio-row">
+            <input type="radio" name="dayBoundary" value="midnight" checked>
+            <span><b>零点换日</b><small>默认按公历自然日计算日柱。</small></span>
+          </label>
+          <label class="radio-row">
+            <input type="radio" name="dayBoundary" value="zi">
+            <span><b>子初换日</b><small>23:00 起按次日计算日柱。</small></span>
+          </label>
+        </section>
+
+        <section class="card settings-card backup-card">
+          <div class="card-title">
+            <h2>本地数据</h2>
+            <span>BACKUP</span>
+          </div>
+          <p class="settings-copy">卦例保存在浏览器本地。换设备或清理浏览器数据前，请导出备份。</p>
+          <div class="backup-actions">
+            <button class="outline-button" id="exportDataButton" type="button">导出 JSON</button>
+            <button class="outline-button" id="importDataButton" type="button">导入 JSON</button>
+            <input id="importFileInput" type="file" accept="application/json,.json" hidden>
+          </div>
+          <button class="danger-text" id="clearDataButton" type="button">清空全部卦例</button>
+        </section>
+
+        <section class="card settings-card about-card">
+          <div class="card-title">
+            <h2>关于排盘</h2>
+            <span>ABOUT</span>
+          </div>
+          <p class="settings-copy">本工具只负责起卦和排盘，不包含自动吉凶判断。年柱以立春为界，月柱按节气换月，日柱默认零点换日。</p>
+          <p class="settings-copy">排盘结果可复制给任意 AI 解卦。铜钱、节气与纳甲规则在设置中明确显示，方便核对。</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <noscript><div class="noscript">此应用需要启用 JavaScript。</div></noscript>
+
+  <script src="./js/calendar.js"></script>
+  <script src="./js/liuyao.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

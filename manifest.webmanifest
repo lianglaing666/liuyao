@@ -1,0 +1,26 @@
+{
+  "name": "六爻排盘",
+  "short_name": "六爻",
+  "description": "个人六爻排盘工具，支持逐爻摇卦和一键六爻。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f2ecdd",
+  "theme_color": "#f2ecdd",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
